@@ -36,7 +36,7 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, albums, in
   // Même artiste déjà en collection → même genre ; sinon tags MusicBrainz.
   const resolveGenre = async (data: SpotifyAlbumData) => {
     const known = albums.find((a) => a.artist === data.artist && a.genre !== 'Autre');
-    setSelectedGenre(known ? known.genre : await guessGenre(data.artist, data.name));
+    setSelectedGenre(known ? known.genre : (await guessGenre(data.artist, data.name)) ?? 'Autre');
   };
 
   const resetState = useCallback(() => {

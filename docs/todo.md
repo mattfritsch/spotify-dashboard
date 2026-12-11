@@ -9,5 +9,5 @@
 - Annulation de suppression : si on quitte l'app dans les 5 s, la suppression n'a pas lieu.
 - Notifications push (FCM + backend) quand un ami ajoute un album.
 - Extraits 30 s : Spotify ne renvoie plus `preview_url` pour beaucoup de titres, prévoir une autre source.
-- MusicBrainz limite à ~1 requête/s : un genre peut mettre 1 à 3 s à apparaître.
+- Genres : iTunes limite à ~20 requêtes/min (≈3 s par artiste en lot). Un artiste homonyme peut fausser le résultat (ex. « Ninho » → House) ; rap FR / rap US ne sont pas distingués (tout part en Hip-Hop).
 - Tests : couverture minimale (`npm test`), aucun test de composant.

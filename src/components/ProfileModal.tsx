@@ -4,7 +4,9 @@ import { FaUser, FaHeart } from 'react-icons/fa';
 import AlbumCover from './AlbumCover';
 import { exportJSON, exportCSV, parseImport } from '../lib/backup';
 import { isSpotifyConnected, startSpotifyLogin, clearSpotifyAuth, fetchSavedAlbums } from '../services/spotifyAuth';
-import type { UserProfile, Album } from '../types';
+import { guessGenres } from '../services/genres';
+import { GENRES } from '../types';
+import type { UserProfile, Album, AlbumFields } from '../types';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -14,15 +16,46 @@ interface ProfileModalProps {
   onSave: (data: Partial<UserProfile>) => Promise<void>;
   onSignOut: () => void;
   onImport: (albums: Omit<Album, 'id'>[]) => Promise<number>;
+  onBatchUpdate: (ids: string[], fields: AlbumFields) => Promise<void>;
 }
 
-export default function ProfileModal({ isOpen, onClose, profile, albums, onSave, onSignOut, onImport }: ProfileModalProps) {
+export default function ProfileModal({ isOpen, onClose, profile, albums, onSave, onSignOut, onImport, onBatchUpdate }: ProfileModalProps) {
   const [name, setName] = useState('');
   const [photoURL, setPhotoURL] = useState('');
   const [favoriteAlbumId, setFavoriteAlbumId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [spotifyOn, setSpotifyOn] = useState(isSpotifyConnected);
   const [importing, setImporting] = useState(false);
+  const [genreBusy, setGenreBusy] = useState(false);
+  const [confirmAll, setConfirmAll] = useState(false);
+
+  /** onlyMissing : seulement « Autre » et les genres hors liste ; sinon tout est recalculé. */
+  const updateGenres = async (onlyMissing: boolean) => {
+    const list = albums.filter((a) => !onlyMissing || a.genre === 'Autre' || !(GENRES as readonly string[]).includes(a.genre));
+    setConfirmAll(false);
+    if (!list.length) {
+      toast('Tous tes albums ont déjà un genre');
+      return;
+    }
+    setGenreBusy(true);
+    const id = toast.loading(`Genres… 0/${list.length}`);
+    try {
+      const found = await guessGenres(list, (d, t) => toast.loading(`Genres… ${d}/${t}`, { id }));
+      const byGenre = new Map<string, string[]>();
+      for (const a of list) {
+        const g = found.get(a.id);
+        if (g && g !== a.genre) byGenre.set(g, [...(byGenre.get(g) ?? []), a.id]);
+      }
+      for (const [g, ids] of byGenre) await onBatchUpdate(ids, { genre: g });
+      const changed = [...byGenre.values()].reduce((n, ids) => n + ids.length, 0);
+      const missing = list.length - found.size;
+      toast.success(`${changed} genre${changed > 1 ? 's' : ''} mis à jour${missing ? ` · ${missing} introuvable${missing > 1 ? 's' : ''}` : ''}`, { id });
+    } catch {
+      toast.error('Mise à jour impossible', { id });
+    } finally {
+      setGenreBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -145,6 +178,22 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
             />
           </label>
         </div>
+
+        {/* Genres */}
+        <p className="text-xs text-base-content/40 mt-5 mb-2">Genres</p>
+        <div className="flex gap-2">
+          <button className="flex-1 min-h-11 rounded-xl bg-base-300 text-xs disabled:opacity-50" disabled={genreBusy} onClick={() => updateGenres(true)}>
+            Compléter les manquants
+          </button>
+          <button
+            className={`flex-1 min-h-11 rounded-xl text-xs disabled:opacity-50 ${confirmAll ? 'bg-error/20 text-error' : 'bg-base-300'}`}
+            disabled={genreBusy}
+            onClick={() => (confirmAll ? updateGenres(false) : setConfirmAll(true))}
+          >
+            {confirmAll ? 'Écraser tout ?' : 'Tout recalculer'}
+          </button>
+        </div>
+        <p className="text-[11px] text-base-content/30 mt-1.5">Source : iTunes, puis MusicBrainz. Compte environ 3 s par artiste.</p>
 
         {/* Spotify */}
         <p className="text-xs text-base-content/40 mt-5 mb-2">Compte Spotify</p>

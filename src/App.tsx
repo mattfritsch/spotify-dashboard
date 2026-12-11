@@ -534,6 +534,7 @@ function Main() {
         onSave={updateProfile}
         onSignOut={signOut}
         onImport={handleImport}
+        onBatchUpdate={handleBatchUpdate}
       />
 
       {selecting ? (
