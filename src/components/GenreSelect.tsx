@@ -19,7 +19,7 @@ export default function GenreSelect({ value, genres, onChange, className = '' }:
   return (
     <select
       aria-label="Genre"
-      className={`px-3 min-h-11 rounded-xl bg-base-300 border border-white/5 text-sm focus:outline-none focus:border-spotify/50 ${className}`}
+      className={`px-3 min-h-11 rounded-xl bg-base-300 border border-white/5 text-sm focus:outline-none focus:border-brand/50 ${className}`}
       value={value}
       onChange={(e) => handle(e.target.value)}
     >

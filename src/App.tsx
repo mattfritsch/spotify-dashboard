@@ -1,23 +1,24 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { FcGoogle } from 'react-icons/fc';
-import { FaSpotify, FaSearch, FaRandom, FaRegCheckSquare } from 'react-icons/fa';
+import { FaSearch, FaRandom, FaRegCheckSquare } from 'react-icons/fa';
 import Navbar from './components/Navbar';
 import AddAlbumModal from './components/AddAlbumModal';
 import ProfileModal from './components/ProfileModal';
 import AlbumGrid, { AlbumGridSkeleton } from './components/AlbumGrid';
 import BottomNav, { type Tab } from './components/BottomNav';
-import StatsView from './components/StatsView';
+const StatsView = lazy(() => import('./components/StatsView'));
 import AlbumDetailModal from './components/AlbumDetailModal';
 import SelectionBar from './components/SelectionBar';
 import BatchDialog from './components/BatchDialog';
 import GenreFilter from './components/GenreFilter';
-import FollowingPanel from './components/FollowingPanel';
-import PublicProfileView from './components/PublicProfileView';
+const FollowingPanel = lazy(() => import('./components/FollowingPanel'));
+const PublicProfileView = lazy(() => import('./components/PublicProfileView'));
 import { useAlbums } from './hooks/useAlbums';
 import { useAuth } from './hooks/useAuth';
 import { useProfile } from './hooks/useProfile';
 import { fetchAlbumDetails } from './services/spotify';
+import { completeSpotifyLogin } from './services/spotifyAuth';
 import type { Album } from './types';
 import { getFollowing, followUser, unfollowUser, getUserProfile } from './services/firestore';
 
@@ -70,8 +71,16 @@ function Main() {
   const { profile, updateProfile } = useProfile(user?.uid ?? null);
   const {
     albums, collection, lists, error, loading, genres, genreCounts,
-    handleDelete, handleRate, handleUpdate, handleBatchUpdate, handleBatchDelete, handleImport,
+    handleDelete, handleRate, handleUpdate, handleBatchUpdate, handleBatchDelete, handleImport, hideAlbums, showAlbums,
   } = useAlbums(user?.uid ?? null);
+
+  // Retour de Spotify (?code=…) : termine la connexion PKCE
+  useEffect(() => {
+    void completeSpotifyLogin().then((r) => {
+      if (r === 'connected') toast.success('Spotify connecté : importe tes albums depuis ton profil');
+      else if (r === 'error') toast.error('Connexion Spotify impossible');
+    });
+  }, []);
 
   // --- History: view + sheets -------------------------------------------------
 
@@ -256,9 +265,30 @@ function Main() {
   };
 
   const ids = Array.from(selectedIds);
-  const batchDelete = async () => {
-    if (!confirm(`Supprimer ${ids.length} album${ids.length > 1 ? 's' : ''} ?`)) return;
-    await run(handleBatchDelete(ids), 'Supprimé');
+
+  /** Masque tout de suite, supprime pour de bon après 5 s sauf si on annule. */
+  const deleteWithUndo = (toDelete: string[]) => {
+    hideAlbums(toDelete);
+    const timer = setTimeout(() => {
+      (toDelete.length === 1 ? handleDelete(toDelete[0]) : handleBatchDelete(toDelete)).catch(() => {
+        showAlbums(toDelete);
+        toast.error('Suppression impossible');
+      });
+    }, 5000);
+    toast((t) => (
+      <span className="flex items-center gap-3 text-sm">
+        {toDelete.length > 1 ? `${toDelete.length} albums supprimés` : 'Album supprimé'}
+        <button
+          className="min-h-11 px-3 font-semibold text-brand"
+          onClick={() => { clearTimeout(timer); showAlbums(toDelete); toast.dismiss(t.id); }}
+        >
+          Annuler
+        </button>
+      </span>
+    ), { duration: 5000 });
+  };
+  const batchDelete = () => {
+    deleteWithUndo(ids);
     exitSelection();
   };
   const batchMove = async () => {
@@ -296,15 +326,15 @@ function Main() {
   if (authLoading) {
     return (
       <div className="min-h-dvh bg-base-100 flex items-center justify-center">
-        <span className="loading loading-spinner loading-md text-spotify"></span>
+        <span className="loading loading-spinner loading-md text-brand"></span>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-dvh safe-top safe-bottom bg-gradient-to-b from-spotify/15 via-base-100 to-base-100 flex flex-col items-center justify-center px-6">
-        <FaSpotify className="text-spotify text-7xl mb-6 drop-shadow-[0_0_30px_rgba(29,185,84,0.5)]" />
+      <div className="min-h-dvh safe-top safe-bottom bg-gradient-to-b from-brand/15 via-base-100 to-base-100 flex flex-col items-center justify-center px-6">
+        <img src="/icon.svg" alt="Sillon" className="w-24 h-24 mb-6 drop-shadow-[0_0_30px_rgba(255,176,32,0.4)]" />
         <h1 className="text-3xl font-bold mb-2">Mes albums</h1>
         <p className="text-sm text-base-content/50 mb-10 text-center max-w-xs">
           Garde tous tes albums préférés au même endroit, note-les et partage-les avec tes amis.
@@ -350,18 +380,18 @@ function Main() {
               <button aria-label="Surprends-moi" title="Surprends-moi" className="w-11 h-11 rounded-full bg-white/5 flex items-center justify-center active:scale-90 transition-transform" onClick={surprise}>
                 <FaRandom />
               </button>
-              <button aria-label="Sélectionner" title="Sélectionner" className={`w-11 h-11 rounded-full flex items-center justify-center active:scale-90 transition-transform ${selecting ? 'bg-spotify text-black' : 'bg-white/5'}`} onClick={() => (selecting ? exitSelection() : startSelection())}>
+              <button aria-label="Sélectionner" title="Sélectionner" className={`w-11 h-11 rounded-full flex items-center justify-center active:scale-90 transition-transform ${selecting ? 'bg-brand text-black' : 'bg-white/5'}`} onClick={() => (selecting ? exitSelection() : startSelection())}>
                 <FaRegCheckSquare />
               </button>
             </div>
           </div>
 
           {!showWishlist && staleAlbum && !nudgeDismissed && (
-            <div className="mx-4 mt-3 p-3 rounded-2xl bg-gradient-to-r from-spotify/20 to-secondary/20 border border-white/5 flex items-center gap-3">
+            <div className="mx-4 mt-3 p-3 rounded-2xl bg-gradient-to-r from-brand/20 to-secondary/20 border border-white/5 flex items-center gap-3">
               <p className="flex-1 text-sm">
                 💤 <span className="font-medium">{staleAlbum.name}</span> attend dans ta liste depuis {staleWeeks} semaine{staleWeeks > 1 ? 's' : ''}.
               </p>
-              <button className="px-3 min-h-10 rounded-full bg-spotify text-black text-xs font-semibold" onClick={() => openDetail(staleAlbum)}>Écouter</button>
+              <button className="px-3 min-h-10 rounded-full bg-brand text-black text-xs font-semibold" onClick={() => openDetail(staleAlbum)}>Écouter</button>
               <button aria-label="Ignorer" className="w-10 h-10 text-base-content/40" onClick={() => setNudgeDismissed(true)}>✕</button>
             </div>
           )}
@@ -384,7 +414,7 @@ function Main() {
               <input
                 type="search"
                 placeholder="Rechercher un album, un artiste…"
-                className="w-full pl-9 pr-3 min-h-11 rounded-xl bg-base-200 border border-white/5 focus:outline-none focus:border-spotify/50"
+                className="w-full pl-9 pr-3 min-h-11 rounded-xl bg-base-200 border border-white/5 focus:outline-none focus:border-brand/50"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -442,6 +472,7 @@ function Main() {
         </div>
       )}
 
+      <Suspense fallback={<div className="flex justify-center py-24"><span className="loading loading-spinner loading-md text-brand"></span></div>}>
       {view === 'stats' && (
         <div className="max-w-2xl mx-auto pt-4">
           <h1 className="text-2xl font-bold px-4 mb-4">Mes stats</h1>
@@ -464,12 +495,14 @@ function Main() {
           onUnfollow={handleUnfollowFromProfile}
         />
       )}
+      </Suspense>
 
       <AddAlbumModal
         isOpen={modalOpen}
         onClose={dismiss}
         uid={user.uid}
         genres={allGenres}
+        albums={albums}
         initialValue={sharedLink ?? undefined}
         defaultWishlist={showWishlist}
       />
@@ -485,7 +518,7 @@ function Main() {
           onUpdate={handleUpdate}
           onRate={handleRate}
           onToggleFavorite={handleToggleFavorite}
-          onDelete={handleDelete}
+          onDelete={(id) => deleteWithUndo([id])}
         />
       )}
 

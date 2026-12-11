@@ -30,7 +30,7 @@ export default function BatchDialog({ kind, count, genres, lists, onApply, onClo
         ) : (
           <div className="flex flex-wrap gap-2">
             {Array.from(new Set([...lists, ...(list ? [list] : [])])).map((l) => (
-              <button key={l} className={`px-3 min-h-10 rounded-full text-sm ${list === l ? 'bg-spotify text-black font-medium' : 'bg-white/5 text-base-content/60'}`} onClick={() => setList(l)}>
+              <button key={l} className={`px-3 min-h-10 rounded-full text-sm ${list === l ? 'bg-brand text-black font-medium' : 'bg-white/5 text-base-content/60'}`} onClick={() => setList(l)}>
                 {l}
               </button>
             ))}
@@ -40,7 +40,7 @@ export default function BatchDialog({ kind, count, genres, lists, onApply, onClo
         <div className="flex gap-2 mt-5 justify-end">
           <button className="px-4 min-h-11 rounded-xl text-sm text-base-content/50" onClick={onClose}>Annuler</button>
           <button
-            className="px-6 min-h-11 rounded-xl text-sm font-medium bg-spotify text-black disabled:opacity-30"
+            className="px-6 min-h-11 rounded-xl text-sm font-medium bg-brand text-black disabled:opacity-30"
             disabled={kind === 'list' && !list}
             onClick={() => onApply(kind === 'genre' ? genre : list)}
           >

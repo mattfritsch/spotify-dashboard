@@ -1,46 +1,27 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { FaSearch, FaLink } from 'react-icons/fa';
+import { FaSearch, FaLink, FaTimes } from 'react-icons/fa';
 import { extractAlbumId, fetchAlbumFromSpotify, searchAlbums } from '../services/spotify';
 import { addAlbum } from '../services/firestore';
 import GenreSelect from './GenreSelect';
-import { GENRES } from '../types';
-import type { SpotifyAlbumData, SpotifySearchResult } from '../types';
+import { guessGenre } from '../services/genres';
+import type { Album, SpotifyAlbumData, SpotifySearchResult } from '../types';
 
 interface AddAlbumModalProps {
   isOpen: boolean;
   onClose: () => void;
   uid: string;
   genres: string[];
+  albums: Album[];
   initialValue?: string;
   defaultWishlist?: boolean;
-}
-
-function matchGenre(spotifyGenres: string[]): string {
-  const joined = spotifyGenres.join(' ').toLowerCase();
-  for (const genre of GENRES) {
-    if (joined.includes(genre.toLowerCase())) return genre;
-  }
-  if (joined.includes('hip hop') || joined.includes('hip-hop') || joined.includes('trap')) return 'Hip-Hop';
-  if (joined.includes('r&b') || joined.includes('rnb')) return 'R&B';
-  if (joined.includes('electro') || joined.includes('house') || joined.includes('techno') || joined.includes('edm')) return 'Electronic';
-  if (joined.includes('indie')) return 'Indie';
-  if (joined.includes('metal') || joined.includes('heavy')) return 'Metal';
-  if (joined.includes('punk')) return 'Punk';
-  if (joined.includes('class')) return 'Classical';
-  if (joined.includes('rap')) return 'Rap';
-  if (joined.includes('k-pop') || joined.includes('kpop')) return 'K-Pop';
-  if (joined.includes('afro')) return 'Afrobeats';
-  if (joined.includes('rock')) return 'Rock';
-  if (joined.includes('pop')) return 'Pop';
-  return 'Autre';
 }
 
 function isSpotifyLink(value: string): boolean {
   return value.includes('spotify.com/album') || value.includes('spotify:album:');
 }
 
-export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialValue, defaultWishlist }: AddAlbumModalProps) {
+export default function AddAlbumModal({ isOpen, onClose, uid, genres, albums, initialValue, defaultWishlist }: AddAlbumModalProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -49,6 +30,14 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
   const [selectedGenre, setSelectedGenre] = useState<string>('Autre');
   const [wishlist, setWishlist] = useState(!!defaultWishlist);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const owned = new Set(albums.map((a) => a.spotifyId));
+
+  // Même artiste déjà en collection → même genre ; sinon tags MusicBrainz.
+  const resolveGenre = async (data: SpotifyAlbumData) => {
+    const known = albums.find((a) => a.artist === data.artist && a.genre !== 'Autre');
+    setSelectedGenre(known ? known.genre : await guessGenre(data.artist, data.name));
+  };
 
   const resetState = useCallback(() => {
     setInput('');
@@ -84,7 +73,7 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
     try {
       const data = await fetchAlbumFromSpotify(albumId);
       setPreview(data);
-      setSelectedGenre(matchGenre(data.genres));
+      void resolveGenre(data);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erreur inconnue');
     } finally {
@@ -129,7 +118,7 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
       const data = await fetchAlbumFromSpotify(result.spotifyId);
       setPreview(data);
       setInput(result.name);
-      setSelectedGenre(matchGenre(data.genres));
+      void resolveGenre(data);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erreur inconnue');
     } finally {
@@ -137,7 +126,7 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
     }
   };
 
-  const handleAdd = async () => {
+  const handleAdd = async (keepOpen = false) => {
     if (!preview) return;
     setLoading(true);
     try {
@@ -155,7 +144,8 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
       });
       toast.success(`"${preview.name}" ajouté !`);
       resetState();
-      onClose();
+      if (keepOpen) inputRef.current?.focus();
+      else onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erreur lors de l'ajout");
     } finally {
@@ -173,9 +163,10 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
   const linkMode = isSpotifyLink(input);
 
   return (
-    <dialog className="modal modal-open modal-bottom sm:modal-middle">
-      <div className="modal-box bg-base-200 border border-white/5 p-4 sm:p-5 safe-bottom">
-        <h3 className="font-semibold text-base mb-3 sm:mb-4">Ajouter un album</h3>
+    <dialog className="modal modal-open modal-middle">
+      <div className="modal-box bg-base-200 border border-white/5 p-5">
+        <h3 className="font-semibold text-lg">Ajouter un album</h3>
+        <p className="text-xs text-base-content/40 mb-4">Cherche un titre ou un artiste, ou colle un lien Spotify.</p>
 
         {/* Smart input */}
         <div className="relative">
@@ -185,16 +176,25 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
           <input
             type="text"
             placeholder="Rechercher un album..."
-            className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl bg-base-300 border border-white/5 placeholder:text-base-content/30 focus:outline-none focus:border-spotify/50 transition-colors"
+            className="w-full pl-10 pr-11 h-12 rounded-xl bg-base-300 border border-white/5 placeholder:text-base-content/30 focus:outline-none focus:border-brand/60 transition-colors"
             value={input}
             onChange={(e) => handleInputChange(e.target.value)}
+            ref={inputRef}
             autoFocus
             disabled={loading}
           />
-          {searching && (
+          {searching ? (
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
-              <span className="loading loading-spinner loading-xs text-spotify"></span>
+              <span className="loading loading-spinner loading-xs text-brand"></span>
             </div>
+          ) : input && !loading && (
+            <button
+              aria-label="Effacer"
+              className="absolute right-0 top-0 w-12 h-12 flex items-center justify-center text-base-content/40 active:text-base-content"
+              onClick={() => { resetState(); inputRef.current?.focus(); }}
+            >
+              <FaTimes className="text-sm" />
+            </button>
           )}
         </div>
 
@@ -204,36 +204,45 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
             {results.map((r) => (
               <button
                 key={r.spotifyId}
-                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-white/5 transition-colors text-left"
+                className="w-full flex items-center gap-3 px-3 py-2 min-h-14 active:bg-white/5 transition-colors text-left"
                 onClick={() => handleSelectResult(r)}
               >
-                <img src={r.coverUrl} alt={r.name} className="w-10 h-10 rounded-md flex-shrink-0" />
+                <img src={r.coverUrl} alt={r.name} className="w-11 h-11 rounded-md flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{r.name}</p>
                   <p className="text-xs text-base-content/40 truncate">{r.artist} · {r.releaseDate?.slice(0, 4)}</p>
                 </div>
+                {owned.has(r.spotifyId) && <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand/15 text-brand shrink-0">Déjà ajouté</span>}
               </button>
             ))}
           </div>
         )}
 
+        {!searching && !preview && !loading && !linkMode && input.trim().length >= 2 && results.length === 0 && (
+          <p className="mt-4 text-center text-sm text-base-content/40">Aucun résultat</p>
+        )}
+
         {/* Loading */}
         {loading && (
           <div className="flex justify-center py-8">
-            <span className="loading loading-spinner loading-md text-spotify"></span>
+            <span className="loading loading-spinner loading-md text-brand"></span>
           </div>
         )}
 
         {/* Preview */}
         {preview && !loading && (
-          <div className="mt-4 flex gap-3 items-start">
-            <img src={preview.coverUrl} alt={preview.name} className="w-20 h-20 rounded-lg shadow-lg" />
+          <div className="mt-4 flex gap-4 items-center p-3 rounded-xl bg-base-300 border border-white/5">
+            <img src={preview.coverUrl} alt={preview.name} className="w-24 h-24 rounded-lg shadow-lg flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm truncate">{preview.name}</p>
-              <p className="text-xs text-base-content/40 truncate">{preview.artist}</p>
+              <p className="font-semibold truncate">{preview.name}</p>
+              <p className="text-xs text-base-content/50 truncate">{preview.artist}{preview.releaseYear ? ` · ${preview.releaseYear}` : ''}</p>
               <GenreSelect className="mt-2 w-full" value={selectedGenre} genres={genres} onChange={setSelectedGenre} />
             </div>
           </div>
+        )}
+
+        {preview && owned.has(preview.spotifyId) && (
+          <p className="mt-2 text-xs text-brand">Cet album est déjà dans ta bibliothèque.</p>
         )}
 
         <label className="flex items-center gap-2 mt-4 text-sm text-base-content/60 min-h-11">
@@ -242,19 +251,23 @@ export default function AddAlbumModal({ isOpen, onClose, uid, genres, initialVal
         </label>
 
         {/* Actions */}
-        <div className="flex gap-2 mt-2 justify-end">
-          <button
-            className="px-4 py-2 rounded-lg text-sm text-base-content/50 hover:text-base-content transition-colors"
-            onClick={handleClose}
-          >
+        <button
+          className="w-full h-11 rounded-xl text-sm font-semibold bg-brand text-black active:bg-brand-dark transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          onClick={() => handleAdd()}
+          disabled={!preview || loading}
+        >
+          Ajouter
+        </button>
+        <div className="flex gap-2 mt-2">
+          <button className="px-4 h-11 rounded-xl text-sm text-base-content/50 active:text-base-content transition-colors" onClick={handleClose}>
             Annuler
           </button>
           <button
-            className="px-5 py-2 rounded-lg text-sm font-medium bg-spotify text-black hover:bg-spotify-dark transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            onClick={handleAdd}
+            className="flex-1 h-11 rounded-xl text-sm border border-white/10 text-base-content/80 active:bg-white/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            onClick={() => handleAdd(true)}
             disabled={!preview || loading}
           >
-            Ajouter
+            Ajouter et continuer
           </button>
         </div>
       </div>

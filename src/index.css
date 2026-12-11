@@ -1,32 +1,32 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: spotifydark --default;
+  themes: sillon --default;
 }
 
 @theme {
-  --color-spotify: #1DB954;
-  --color-spotify-dark: #1aa34a;
+  --color-brand: #FFB020;
+  --color-brand-dark: #e89a0c;
 }
 
 /* Custom DaisyUI theme */
 @plugin "daisyui/theme" {
-  name: "spotifydark";
+  name: "sillon";
   default: true;
   color-scheme: dark;
-  --color-base-100: #0a0a0a;
-  --color-base-200: #141414;
-  --color-base-300: #1e1e1e;
+  --color-base-100: #0e0c0b;
+  --color-base-200: #171413;
+  --color-base-300: #221d1b;
   --color-base-content: #e4e4e7;
-  --color-primary: #1DB954;
+  --color-primary: #FFB020;
   --color-primary-content: #000000;
-  --color-secondary: #7B00D9;
+  --color-secondary: #FF5D73;
   --color-secondary-content: #000000;
-  --color-accent: #CCF55C;
+  --color-accent: #FFE3A3;
   --color-accent-content: #000000;
-  --color-neutral: #27272a;
+  --color-neutral: #2a2522;
   --color-neutral-content: #a1a1aa;
   --color-info: #38bdf8;
-  --color-success: #1DB954;
+  --color-success: #34d399;
   --color-warning: #f59e0b;
   --color-error: #ef4444;
   --rounded-box: 0.75rem;
@@ -112,6 +112,14 @@ body {
 /* Modal top - coins arrondis en bas */
 .modal-top .modal-box {
   border-radius: 0 0 1rem 1rem !important;
+}
+
+/* Mobile - modale centrée avec marges (modal-middle) */
+@media (max-width: 639px) {
+  .modal-middle .modal-box {
+    width: calc(100% - 2rem) !important;
+    margin: auto !important;
+  }
 }
 
 /* Desktop - modals centrés */

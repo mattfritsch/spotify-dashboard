@@ -37,7 +37,7 @@ export default function AlbumGrid({ albums, favoriteAlbumId, filtered, selecting
           {filtered ? 'Essaie un autre filtre ou une autre recherche' : 'Colle un lien Spotify ou recherche un album'}
         </p>
         {!filtered && (
-          <button className="mt-5 px-6 min-h-12 rounded-full bg-spotify text-black text-sm font-semibold active:scale-95 transition-transform" onClick={onAdd}>
+          <button className="mt-5 px-6 min-h-12 rounded-full bg-brand text-black text-sm font-semibold active:scale-95 transition-transform" onClick={onAdd}>
             Ajouter un album
           </button>
         )}

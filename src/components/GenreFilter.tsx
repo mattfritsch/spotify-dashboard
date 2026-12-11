@@ -18,7 +18,7 @@ export default function GenreFilter({
       <button
         className={`shrink-0 px-3.5 min-h-10 rounded-full text-xs font-medium transition-all ${
           selectedGenre === null
-            ? 'bg-spotify text-black'
+            ? 'bg-brand text-black'
             : 'bg-white/5 text-base-content/60 hover:bg-white/10'
         }`}
         onClick={() => onSelectGenre(null)}
@@ -30,7 +30,7 @@ export default function GenreFilter({
           key={genre}
           className={`shrink-0 px-3.5 min-h-10 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 ${
             selectedGenre === genre
-              ? 'bg-spotify text-black'
+              ? 'bg-brand text-black'
               : 'bg-white/5 text-base-content/60 hover:bg-white/10'
           }`}
           onClick={() => onSelectGenre(genre)}

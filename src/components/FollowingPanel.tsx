@@ -78,7 +78,7 @@ export default function FollowingPanel({ uid, onBack, onViewProfile }: Following
         <input
           type="text"
           placeholder="Rechercher un utilisateur..."
-          className="w-full pl-9 pr-9 py-3 rounded-xl bg-base-200 border border-white/5 text-sm placeholder:text-base-content/30 focus:outline-none focus:border-spotify/50 transition-colors"
+          className="w-full pl-9 pr-9 py-3 rounded-xl bg-base-200 border border-white/5 text-sm placeholder:text-base-content/30 focus:outline-none focus:border-brand/50 transition-colors"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -92,7 +92,7 @@ export default function FollowingPanel({ uid, onBack, onViewProfile }: Following
         {(searchResults.length > 0 || searching) && (
           <div className="absolute top-full left-0 right-0 mt-1 bg-base-200 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden">
             {searching ? (
-              <div className="p-3 text-center"><span className="loading loading-spinner loading-xs text-spotify"></span></div>
+              <div className="p-3 text-center"><span className="loading loading-spinner loading-xs text-brand"></span></div>
             ) : (
               searchResults.map((user) => (
                 <div key={user.uid} className="flex items-center gap-3 px-3 py-2.5 hover:bg-white/5 transition-colors">
@@ -103,7 +103,7 @@ export default function FollowingPanel({ uid, onBack, onViewProfile }: Following
                   {followedUids.has(user.uid) ? (
                     <span className="text-[10px] text-base-content/30 px-2 py-1 rounded-full bg-white/5">Suivi</span>
                   ) : (
-                    <button className="text-spotify hover:text-spotify-dark transition-colors" onClick={() => handleFollow(user)}>
+                    <button className="text-brand hover:text-brand-dark transition-colors" onClick={() => handleFollow(user)}>
                       <FaUserPlus className="text-sm" />
                     </button>
                   )}
@@ -116,7 +116,7 @@ export default function FollowingPanel({ uid, onBack, onViewProfile }: Following
 
       {/* Following list */}
       {loading ? (
-        <div className="flex justify-center py-10"><span className="loading loading-spinner loading-md text-spotify"></span></div>
+        <div className="flex justify-center py-10"><span className="loading loading-spinner loading-md text-brand"></span></div>
       ) : following.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-base-content/30 text-sm">Tu ne suis personne pour l'instant</p>

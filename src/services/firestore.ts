@@ -172,3 +172,7 @@ export async function addComment(ownerUid: string, albumId: string, c: Omit<Comm
   const ref = await addDoc(collection(...reactionsPath(ownerUid, albumId), 'comments'), c);
   return ref.id;
 }
+
+export async function deleteComment(ownerUid: string, albumId: string, commentId: string): Promise<void> {
+  await deleteDoc(doc(...reactionsPath(ownerUid, albumId), 'comments', commentId));
+}
