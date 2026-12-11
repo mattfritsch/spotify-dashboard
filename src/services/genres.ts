@@ -25,6 +25,7 @@ const RULES: [RegExp, Genre][] = [
   [/punk/, 'Punk'],
   [/indie|independant/, 'Indie'],
   [/alternative/, 'Alternative'],
+  [/dance[- ]?pop|electropop|synth[- ]?pop|indie pop|k-?pop/, 'Pop'],
   [/\bhouse\b/, 'House'],
   [/electro|techno|edm|trance|dubstep|synth|dance/, 'Electro'],
   [/classi/, 'Classique'],
@@ -40,13 +41,15 @@ export function genreOf(tag: string): Genre | null {
   return RULES.find(([re]) => re.test(n))?.[1] ?? null;
 }
 
-/** Tags MusicBrainz : le tag le plus voté qui correspond, sinon « Autre ». */
+/** Tags MusicBrainz : on additionne les votes par genre ; à égalité, la règle la plus spécifique (la plus haute de la liste) l'emporte. */
 export function pickGenre(tags: Tag[]): Genre {
-  for (const t of [...tags].sort((a, b) => b.count - a.count)) {
-    const g = genreOf(t.name);
-    if (g) return g;
+  const score = new Map<Genre, number>();
+  for (const t of tags) {
+    const g = t.count > 0 ? genreOf(t.name) : null;
+    if (g) score.set(g, (score.get(g) ?? 0) + t.count);
   }
-  return 'Autre';
+  const rank = (g: Genre) => RULES.findIndex(([, x]) => x === g);
+  return [...score.entries()].sort((x, y) => y[1] - x[1] || rank(x[0]) - rank(y[0]))[0]?.[0] ?? 'Autre';
 }
 
 /** Genre majoritaire parmi des noms de genres iTunes (ceux qu'on ne sait pas classer sont ignorés), ou null.
@@ -75,7 +78,7 @@ function limiter(gap: number) {
   };
 }
 const itunesLimit = limiter(3000);
-const mbLimit = limiter(1100);
+const mbLimit = limiter(1500);
 
 interface ItunesAlbum { artistName: string; collectionName: string; primaryGenreName: string }
 
@@ -92,62 +95,102 @@ function itunes(term: string, limit: number): Promise<ItunesAlbum[]> {
   });
 }
 
-async function musicBrainz(artist: string, album: string): Promise<Genre | null> {
-  const q = (s: string) => `"${s.replace(/["\\]/g, ' ')}"`;
-  const get = (path: string) => mbLimit(async () => {
-    const r = await fetch(`https://musicbrainz.org/ws/2/${path}&limit=1&fmt=json`);
-    if (!r.ok) throw new Error(String(r.status));
-    const d = await r.json();
-    return ((d['release-groups'] ?? d.artists ?? [])[0]?.tags ?? []) as Tag[];
+interface MbArtist { country: string | null; tags: Tag[] }
+const mbArtists = new Map<string, MbArtist | null>();
+
+/** Artiste MusicBrainz dont le nom (ou un alias) correspond exactement : pays d'origine + tags. Évite les homonymes. */
+async function mbArtist(name: string): Promise<MbArtist | null> {
+  const key = clean(name);
+  if (mbArtists.has(key)) return mbArtists.get(key)!;
+  const url = `https://musicbrainz.org/ws/2/artist/?query=${encodeURIComponent(`artist:"${name.replace(/["\\]/g, ' ')}"`)}&limit=5&fmt=json`;
+  const r = await mbLimit(async () => {
+    let res = await fetch(url);
+    for (const wait of [4000, 8000]) {
+      if (res.status !== 503 && res.status !== 429) break;
+      await sleep(wait); // limite de débit : nouvelles tentatives espacées
+      res = await fetch(url);
+    }
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
   });
-  for (const path of [
-    `release-group/?query=${encodeURIComponent(`releasegroup:${q(album)} AND artist:${q(artist)}`)}`,
-    `artist/?query=${encodeURIComponent(`artist:${q(artist)}`)}`,
-  ]) {
-    const g = pickGenre(await get(path));
-    if (g !== 'Autre') return g;
-  }
-  return null;
+  type Raw = { score: number; name: string; country?: string; aliases?: { name: string }[]; tags?: Tag[] };
+  const hit = ((r.artists ?? []) as Raw[]).find((x) => x.score >= 90 && [x.name, ...(x.aliases ?? []).map((al) => al.name)].some((n) => clean(n) === key));
+  const out = hit ? { country: hit.country ?? null, tags: hit.tags ?? [] } : null;
+  mbArtists.set(key, out);
+  return out;
 }
+
+const RAP = new Set<Genre>(['Hip-Hop', 'Trap', 'Drill', 'Rap FR', 'Rap US']);
+const FRANCOPHONE = new Set(['FR', 'BE', 'CH', 'LU', 'MC']);
+
+/** Rap : Rap FR si l'artiste vient d'un pays francophone (ou porte un tag « french »), sinon Rap US. */
+export function rapOrigin(a: MbArtist): Genre {
+  return FRANCOPHONE.has(a.country ?? '') || a.tags.some((t) => /french|rap fr|francophone|rap qu/.test(norm(t.name))) ? 'Rap FR' : 'Rap US';
+}
+
+async function mbReleaseGroup(artist: string, album: string): Promise<Genre | null> {
+  const q = (s: string) => `"${s.replace(/["\\]/g, ' ')}"`;
+  const url = `https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(`releasegroup:${q(album)} AND artist:${q(artist)}`)}&limit=1&fmt=json`;
+  const tags = await mbLimit(async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(String(r.status));
+    return ((await r.json())['release-groups']?.[0]?.tags ?? []) as Tag[];
+  });
+  const g = pickGenre(tags);
+  return g === 'Autre' ? null : g;
+}
+
+const cache = new Map<string, Genre>(); // par artiste : cohérence + moins de requêtes
 
 /** Nom comparable : sans accents, sans « (Deluxe) », « - Single », ponctuation. */
 const clean = (s: string) =>
   norm(s).replace(/\(.*?\)|\[.*?\]/g, '').replace(/\s+-\s+(single|ep)\s*$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-const cache = new Map<string, Genre>(); // par artiste : cohérence + moins de requêtes
-
-/** Devine le genre d'un album (null si introuvable ou service indisponible). */
+/** Devine le genre d'un album (null si introuvable ou service indisponible).
+ *  Ordre : tags MusicBrainz de l'artiste (nom exact, donc pas d'homonyme) → iTunes (album) → iTunes (artiste) → tags MusicBrainz de l'album.
+ *  Un rap est ensuite départagé FR / US par le pays d'origine de l'artiste. */
 export async function guessGenre(artist: string, album: string): Promise<Genre | null> {
   const main = artist.split(',')[0].trim();
   const a = clean(main);
   const hit = cache.get(a);
   if (hit) return hit;
-  const remember = (g: Genre | null) => {
-    if (g) cache.set(a, g);
-    return g;
+
+  let genre: Genre | null = null;
+  const attempt = async (fn: () => Promise<Genre | null>) => {
+    if (genre) return;
+    try {
+      genre = await fn();
+    } catch {
+      // service indisponible : on passe à la source suivante
+    }
   };
-  try {
-    // 1. l'album lui-même (toutes éditions confondues)
-    const target = clean(album);
+  await attempt(async () => {
+    const g = pickGenre((await mbArtist(main))?.tags ?? []);
+    return g === 'Autre' ? null : g;
+  });
+  const target = clean(album);
+  await attempt(async () => {
     const byAlbum = (await itunes(`${main} ${album}`, 10)).filter((r) => {
       const n = clean(r.collectionName);
       const art = clean(r.artistName);
-      return (art.includes(a) || a.includes(art)) && n.length > 2 && (n === target || n.startsWith(target) || target.startsWith(n));
+      return art === a && n.length > 2 && (n === target || n.startsWith(target) || target.startsWith(n));
     });
-    const g1 = voteGenre(byAlbum.map((r) => r.primaryGenreName));
-    if (g1) return remember(g1);
-    // 2. le genre dominant de l'artiste
-    const byArtist = (await itunes(main, 50)).filter((r) => clean(r.artistName) === a);
-    const g2 = voteGenre(byArtist.map((r) => r.primaryGenreName), true);
-    if (g2) return remember(g2);
-  } catch {
-    // iTunes indisponible : on tente MusicBrainz
+    return voteGenre(byAlbum.map((r) => r.primaryGenreName));
+  });
+  await attempt(async () => voteGenre((await itunes(main, 50)).filter((r) => clean(r.artistName) === a).map((r) => r.primaryGenreName), true));
+  await attempt(() => mbReleaseGroup(main, album));
+
+  if (genre && RAP.has(genre)) {
+    try {
+      const mb = await mbArtist(main);
+      if (mb) genre = rapOrigin(mb);
+      else genre = 'Hip-Hop'; // origine inconnue : on ne devine pas
+    } catch {
+      genre = 'Hip-Hop';
+    }
   }
-  try {
-    return remember(await musicBrainz(main, album));
-  } catch {
-    return null;
-  }
+  if (genre) cache.set(a, genre);
+  return genre;
 }
 
 /** Genres de plusieurs albums : une recherche par artiste, appliquée à tous ses albums. Les albums sans résultat sont absents. */

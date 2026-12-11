@@ -9,5 +9,5 @@
 - Annulation de suppression : si on quitte l'app dans les 5 s, la suppression n'a pas lieu.
 - Notifications push (FCM + backend) quand un ami ajoute un album.
 - Extraits 30 s : Spotify ne renvoie plus `preview_url` pour beaucoup de titres, prévoir une autre source.
-- Genres : iTunes limite à ~20 requêtes/min (≈3 s par artiste en lot). Un artiste homonyme peut fausser le résultat (ex. « Ninho » → House) ; rap FR / rap US ne sont pas distingués (tout part en Hip-Hop).
+- Genres : le pays d'origine (MusicBrainz) départage Rap FR (FR, BE, CH, LU, MC ou tag « french ») et Rap US (le reste). Trap et Drill ne sont jamais attribués automatiquement. Un artiste absent de MusicBrainz reste « Hip-Hop ». iTunes limite à ~20 requêtes/min et MusicBrainz à ~1/s (≈3 s par artiste en lot).
 - Tests : couverture minimale (`npm test`), aucun test de composant.

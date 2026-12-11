@@ -29,9 +29,9 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
   const [genreBusy, setGenreBusy] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
 
-  /** onlyMissing : seulement « Autre » et les genres hors liste ; sinon tout est recalculé. */
+  /** onlyMissing : seulement « Autre », « Hip-Hop » (à départager FR/US) et les genres hors liste ; sinon tout est recalculé. */
   const updateGenres = async (onlyMissing: boolean) => {
-    const list = albums.filter((a) => !onlyMissing || a.genre === 'Autre' || !(GENRES as readonly string[]).includes(a.genre));
+    const list = albums.filter((a) => !onlyMissing || a.genre === 'Autre' || a.genre === 'Hip-Hop' || !(GENRES as readonly string[]).includes(a.genre));
     setConfirmAll(false);
     if (!list.length) {
       toast('Tous tes albums ont déjà un genre');

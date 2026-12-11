@@ -3,7 +3,7 @@
 | Fonctionnalité | Où |
 |---|---|
 | Ajout par recherche ou lien Spotify, « Ajouter et continuer », badge « Déjà ajouté », case « À écouter plus tard » | `AddAlbumModal`, `services/spotify.ts` |
-| Genre automatique (même artiste en collection, sinon iTunes puis MusicBrainz ; Spotify ne fournit plus `genres`) + bouton « Compléter / Tout recalculer » dans le profil | `services/genres.ts`, `ProfileModal` |
+| Genre automatique (même artiste en collection, sinon tags MusicBrainz de l'artiste puis iTunes ; rap départagé FR/US par le pays d'origine ; Spotify ne fournit plus `genres`) + bouton « Compléter / Tout recalculer » dans le profil | `services/genres.ts`, `ProfileModal` |
 | Suppression avec annulation 5 s (masquée tout de suite, supprimée après le délai) | `deleteWithUndo` dans `App.tsx`, `hideAlbums` dans `useAlbums` |
 | Connexion Spotify (PKCE) + import des albums enregistrés | `services/spotifyAuth.ts`, `ProfileModal` |
 | « Mon année » partageable | `StatsView`, `lib/wrapped.ts` |
