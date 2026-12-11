@@ -1,4 +1,5 @@
 import type { SpotifyAlbumData, SpotifySearchResult } from '../types';
+import { getUserToken } from './spotifyAuth';
 
 const SPOTIFY_CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
 const SPOTIFY_CLIENT_SECRET = import.meta.env.VITE_SPOTIFY_CLIENT_SECRET;
@@ -35,6 +36,9 @@ export function extractAlbumId(input: string): string | null {
 }
 
 async function getAccessToken(): Promise<string> {
+  // Compte Spotify connecté (PKCE) : pas besoin du flux client-credentials
+  const userToken = await getUserToken();
+  if (userToken) return userToken;
   if (accessToken && Date.now() < tokenExpiry) {
     return accessToken;
   }

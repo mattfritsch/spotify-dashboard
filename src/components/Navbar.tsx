@@ -1,4 +1,4 @@
-import { FaSpotify, FaPlus, FaSignOutAlt, FaUserEdit, FaUser, FaUsers } from 'react-icons/fa';
+import { FaPlus, FaSignOutAlt, FaUserEdit, FaUser, FaUsers } from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
 import type { User } from 'firebase/auth';
 import type { UserProfile } from '../types';
@@ -21,7 +21,8 @@ export default function Navbar({ onAddClick, user, profile, onSignIn, onSignOut,
     <div className="bg-base-200/95 backdrop-blur-lg border-b border-white/5 sticky top-0 z-50 safe-top">
       <div className="flex items-center justify-between px-3 py-2 sm:px-4 sm:py-3">
       <div className="flex items-center gap-2">
-        <FaSpotify className="text-spotify text-xl sm:text-2xl" />
+        <img src="/icon.svg" alt="Sillon" className="w-7 h-7 sm:w-8 sm:h-8" />
+        <span className="font-semibold tracking-tight">Sillon</span>
       </div>
       <div className="flex items-center gap-1.5 sm:gap-2">
         {user ? (
@@ -34,13 +35,13 @@ export default function Navbar({ onAddClick, user, profile, onSignIn, onSignOut,
               <FaUsers className="text-xs sm:text-sm" />
             </button>
             <button
-              className="hidden sm:flex w-9 h-9 rounded-full bg-spotify text-black flex items-center justify-center active:scale-95 transition-transform shadow-lg shadow-spotify/20"
+              className="hidden sm:flex w-9 h-9 rounded-full bg-brand text-black flex items-center justify-center active:scale-95 transition-transform shadow-lg shadow-brand/20"
               onClick={onAddClick}
             >
               <FaPlus className="text-xs sm:text-sm" />
             </button>
             <div className="hidden sm:block dropdown dropdown-end">
-              <div tabIndex={0} role="button" className="w-11 h-11 sm:w-9 sm:h-9 rounded-full overflow-hidden ring-2 ring-white/10 active:ring-spotify/50 transition-all cursor-pointer bg-base-300 flex items-center justify-center">
+              <div tabIndex={0} role="button" className="w-11 h-11 sm:w-9 sm:h-9 rounded-full overflow-hidden ring-2 ring-white/10 active:ring-brand/50 transition-all cursor-pointer bg-base-300 flex items-center justify-center">
                 {photoURL ? (
                   <img src={photoURL} alt={displayName} className="w-full h-full object-cover" />
                 ) : (

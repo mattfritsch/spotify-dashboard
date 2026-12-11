@@ -7,12 +7,19 @@ import {
 import type { User } from 'firebase/auth';
 import { terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../lib/firebase';
+import { clearSpotifyAuth } from '../services/spotifyAuth';
+
+// Dev sans clé Firebase : faux utilisateur pour voir l'UI avec les albums mock
+const MOCK_USER = import.meta.env.DEV && !import.meta.env.VITE_FIREBASE_API_KEY
+  ? ({ uid: 'mock', displayName: 'Démo', photoURL: '' } as User)
+  : null;
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(MOCK_USER);
+  const [loading, setLoading] = useState(!MOCK_USER);
 
   useEffect(() => {
+    if (MOCK_USER) return;
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoading(false);
@@ -30,6 +37,7 @@ export function useAuth() {
 
   const signOut = async () => {
     try {
+      clearSpotifyAuth();
       await firebaseSignOut(auth);
       // Don't leave this user's data in the offline cache (shared devices)
       await terminate(db);

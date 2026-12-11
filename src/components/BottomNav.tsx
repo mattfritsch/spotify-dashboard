@@ -14,7 +14,7 @@ export default function BottomNav({ active, onTab, onAdd, onProfile }: BottomNav
     <button
       aria-label={label}
       className={`flex-1 min-h-14 flex flex-col items-center justify-center gap-0.5 text-[10px] active:bg-white/5 ${
-        active === tab ? 'text-spotify' : 'text-base-content/40'
+        active === tab ? 'text-brand' : 'text-base-content/40'
       }`}
       onClick={() => onTab(tab)}
     >
@@ -31,7 +31,7 @@ export default function BottomNav({ active, onTab, onAdd, onProfile }: BottomNav
         <div className="flex-1 flex justify-center">
           <button
             aria-label="Ajouter un album"
-            className="-mt-5 w-14 h-14 rounded-full bg-spotify text-black flex items-center justify-center shadow-lg shadow-spotify/30 active:scale-95 transition-transform"
+            className="-mt-5 w-14 h-14 rounded-full bg-brand text-black flex items-center justify-center shadow-lg shadow-brand/30 active:scale-95 transition-transform"
             onClick={onAdd}
           >
             <FaPlus />

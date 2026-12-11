@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FaUser, FaHeart, FaArrowLeft, FaStar, FaSpotify, FaUserPlus, FaUserMinus } from 'react-icons/fa';
+import { FaUser, FaHeart, FaArrowLeft, FaStar, FaCompactDisc, FaUserPlus, FaUserMinus } from 'react-icons/fa';
 import AlbumCover from './AlbumCover';
 import FriendAlbumSheet from './FriendAlbumSheet';
 import { compatibility } from '../lib/compat';
@@ -35,7 +35,7 @@ export default function PublicProfileView({ targetUid, myAlbums, me, isFollowing
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <span className="loading loading-spinner loading-md text-spotify"></span>
+        <span className="loading loading-spinner loading-md text-brand"></span>
       </div>
     );
   }
@@ -76,7 +76,7 @@ export default function PublicProfileView({ targetUid, myAlbums, me, isFollowing
           className={`mt-2 flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors active:scale-95 ${
             isFollowing
               ? 'bg-white/10 text-base-content hover:bg-error/20 hover:text-error'
-              : 'bg-spotify text-black hover:bg-spotify-dark'
+              : 'bg-brand text-black hover:bg-brand-dark'
           }`}
           onClick={isFollowing ? onUnfollow : onFollow}
         >
@@ -97,10 +97,10 @@ export default function PublicProfileView({ targetUid, myAlbums, me, isFollowing
 
       {/* Compatibility */}
       {myAlbums.some((a) => !a.wishlist) && albums.length > 0 && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-br from-spotify/20 to-secondary/20 border border-white/5">
+        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-br from-brand/20 to-secondary/20 border border-white/5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium">Compatibilité musicale</p>
-            <p className="text-2xl font-bold text-spotify">{score}%</p>
+            <p className="text-2xl font-bold text-brand">{score}%</p>
           </div>
           <p className="text-xs text-base-content/50 mt-1">
             {common.length === 0 ? 'Aucun album en commun… pour l’instant' : `${common.length} album${common.length > 1 ? 's' : ''} en commun`}
@@ -120,7 +120,7 @@ export default function PublicProfileView({ targetUid, myAlbums, me, isFollowing
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 mb-6">
         <div className="bg-base-200 rounded-xl p-3 text-center border border-white/5">
-          <p className="text-2xl font-bold text-spotify">{albums.length}</p>
+          <p className="text-2xl font-bold text-brand">{albums.length}</p>
           <p className="text-[11px] text-base-content/40 uppercase tracking-wider mt-0.5">Albums</p>
         </div>
         <div className="bg-base-200 rounded-xl p-3 text-center border border-white/5">
@@ -147,7 +147,7 @@ export default function PublicProfileView({ targetUid, myAlbums, me, isFollowing
                 <p className="text-xs font-medium line-clamp-1">{album.name}</p>
                 <p className="text-[10px] text-base-content/40 line-clamp-1">{album.artist}</p>
                 <div className="flex items-center justify-between mt-1">
-                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-spotify/15 text-spotify">{album.genre}</span>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-brand/15 text-brand">{album.genre}</span>
                   {album.rating && (
                     <span className="text-[10px] text-amber-400 flex items-center gap-0.5"><FaStar className="text-[8px]" />{album.rating}</span>
                   )}
@@ -158,7 +158,7 @@ export default function PublicProfileView({ targetUid, myAlbums, me, isFollowing
         </div>
       ) : (
         <div className="text-center py-12">
-          <FaSpotify className="text-3xl text-base-content/10 mx-auto mb-2" />
+          <FaCompactDisc className="text-3xl text-base-content/10 mx-auto mb-2" />
           <p className="text-sm text-base-content/30">Aucun album ajouté</p>
         </div>
       )}

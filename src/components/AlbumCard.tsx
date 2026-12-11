@@ -61,7 +61,7 @@ export default function AlbumCard({ album, isFavorite, selecting, selected, onOp
       onPointerCancel={cancel}
       onPointerLeave={cancel}
     >
-      <div className={`relative aspect-square rounded-2xl overflow-hidden shadow-lg shadow-black/40 ring-2 transition-all ${selected ? 'ring-spotify scale-95' : 'ring-transparent'}`}>
+      <div className={`relative aspect-square rounded-2xl overflow-hidden shadow-lg shadow-black/40 ring-2 transition-all ${selected ? 'ring-brand scale-95' : 'ring-transparent'}`}>
         <AlbumCover src={album.coverUrl} alt={album.name} />
         {album.rating ? (
           <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur text-[11px] font-medium text-amber-400">
@@ -74,7 +74,7 @@ export default function AlbumCard({ album, isFavorite, selecting, selected, onOp
           </span>
         )}
         {selecting && (
-          <span className={`absolute top-1.5 left-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2 ${selected ? 'bg-spotify border-spotify text-black' : 'bg-black/50 border-white/60'}`}>
+          <span className={`absolute top-1.5 left-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2 ${selected ? 'bg-brand border-brand text-black' : 'bg-black/50 border-white/60'}`}>
             {selected && <FaCheck className="text-[10px]" />}
           </span>
         )}

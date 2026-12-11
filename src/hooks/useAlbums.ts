@@ -6,7 +6,12 @@ import type { Album, AlbumFields } from '../types';
 const USE_MOCK = !import.meta.env.VITE_FIREBASE_API_KEY;
 
 export function useAlbums(uid: string | null) {
-  const [albums, setAlbums] = useState<Album[]>([]);
+  const [all, setAlbums] = useState<Album[]>([]);
+  // Albums masqués le temps du délai d'annulation (suppression différée)
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const albums = useMemo(() => all.filter((a) => !hidden.has(a.id)), [all, hidden]);
+  const hideAlbums = useCallback((ids: string[]) => setHidden((h) => new Set([...h, ...ids])), []);
+  const showAlbums = useCallback((ids: string[]) => setHidden((h) => new Set([...h].filter((id) => !ids.includes(id)))), []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -65,11 +70,7 @@ export function useAlbums(uid: string | null) {
       return;
     }
     if (!uid) return;
-    try {
-      await deleteAlbum(uid, id);
-    } catch {
-      // handled by toast in component
-    }
+    await deleteAlbum(uid, id);
   }, [uid]);
 
   const handleRate = useCallback(async (id: string, rating: number | null) => {
@@ -140,6 +141,8 @@ export function useAlbums(uid: string | null) {
     topGenre,
     handleDelete,
     handleRate,
+    hideAlbums,
+    showAlbums,
   };
 }
 

@@ -1,11 +1,11 @@
 {
-  "name": "Spotify Dashboard",
-  "short_name": "Spotify",
-  "description": "Organisez et notez vos albums Spotify préférés",
+  "name": "Sillon",
+  "short_name": "Sillon",
+  "description": "Organisez et notez vos albums préférés",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
-  "theme_color": "#1DB954",
+  "theme_color": "#FFB020",
   "orientation": "portrait",
   "icons": [
     {

@@ -2,10 +2,11 @@
 
 PWA mobile-first pour collectionner, noter et partager ses albums Spotify. UI en français.
 
-**Stack :** Vite 7, React 19, TypeScript, Tailwind 4 + DaisyUI 5 (thème `spotifydark`), Firebase (Auth Google + Firestore), react-hot-toast, react-icons, vite-plugin-pwa.
+**Stack :** Vite 7, React 19, TypeScript, Tailwind 4 + DaisyUI 5 (thème `sillon`), Firebase (Auth Google + Firestore), react-hot-toast, react-icons, vite-plugin-pwa.
 
 ## Commandes
-- `npm run dev` : dev (sans clé Firebase → mode mock, seule la page de connexion s'affiche)
+- `npm run dev` : dev (sans clé Firebase → mode mock : faux utilisateur « Démo » + albums de démo ; pour forcer le mock avec un `.env` présent : `VITE_FIREBASE_API_KEY= npm run dev`)
+- `npm test` : vitest (genres, compatibilité, import, résumé annuel)
 - `npm run build` : `tsc -b` + build (génère le service worker)
 - `npm run lint` : ESLint (règles React Compiler strictes : pas de `Date.now()` ni d'écriture de ref pendant le rendu)
 - `npm run preview` : tester la PWA / le service worker (inactif en dev)

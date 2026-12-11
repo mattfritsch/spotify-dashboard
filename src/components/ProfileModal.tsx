@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { FaUser, FaHeart } from 'react-icons/fa';
 import AlbumCover from './AlbumCover';
 import { exportJSON, exportCSV, parseImport } from '../lib/backup';
+import { isSpotifyConnected, startSpotifyLogin, clearSpotifyAuth, fetchSavedAlbums } from '../services/spotifyAuth';
 import type { UserProfile, Album } from '../types';
 
 interface ProfileModalProps {
@@ -20,6 +21,8 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
   const [photoURL, setPhotoURL] = useState('');
   const [favoriteAlbumId, setFavoriteAlbumId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [spotifyOn, setSpotifyOn] = useState(isSpotifyConnected);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -71,7 +74,7 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
         <input
           type="url"
           placeholder="https://exemple.com/photo.jpg"
-          className="w-full px-4 py-3 rounded-xl bg-base-300 border border-white/5 text-sm placeholder:text-base-content/30 focus:outline-none focus:border-spotify/50 transition-colors mb-4"
+          className="w-full px-4 py-3 rounded-xl bg-base-300 border border-white/5 text-sm placeholder:text-base-content/30 focus:outline-none focus:border-brand/50 transition-colors mb-4"
           value={photoURL}
           onChange={(e) => setPhotoURL(e.target.value)}
         />
@@ -81,7 +84,7 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
         <input
           type="text"
           placeholder="Ton prénom..."
-          className="w-full px-4 py-3 rounded-xl bg-base-300 border border-white/5 text-sm placeholder:text-base-content/30 focus:outline-none focus:border-spotify/50 transition-colors mb-4"
+          className="w-full px-4 py-3 rounded-xl bg-base-300 border border-white/5 text-sm placeholder:text-base-content/30 focus:outline-none focus:border-brand/50 transition-colors mb-4"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={30}
@@ -93,7 +96,7 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
         </label>
         {albums.length > 0 ? (
           <select
-            className="w-full px-4 py-3 rounded-xl bg-base-300 border border-white/5 text-sm focus:outline-none focus:border-spotify/50 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-base-300 border border-white/5 text-sm focus:outline-none focus:border-brand/50 transition-colors"
             value={favoriteAlbumId || ''}
             onChange={(e) => setFavoriteAlbumId(e.target.value || null)}
           >
@@ -143,6 +146,37 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
           </label>
         </div>
 
+        {/* Spotify */}
+        <p className="text-xs text-base-content/40 mt-5 mb-2">Compte Spotify</p>
+        {spotifyOn ? (
+          <div className="flex gap-2">
+            <button
+              className="flex-1 min-h-11 rounded-xl bg-base-300 text-xs disabled:opacity-50"
+              disabled={importing}
+              onClick={async () => {
+                setImporting(true);
+                try {
+                  const added = await onImport(await fetchSavedAlbums());
+                  toast.success(`${added} album${added > 1 ? 's' : ''} importé${added > 1 ? 's' : ''} de Spotify`);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Import impossible');
+                } finally {
+                  setImporting(false);
+                }
+              }}
+            >
+              {importing ? 'Import…' : 'Importer mes albums enregistrés'}
+            </button>
+            <button className="px-4 min-h-11 rounded-xl bg-base-300 text-xs text-base-content/50" onClick={() => { clearSpotifyAuth(); setSpotifyOn(false); }}>
+              Déconnecter
+            </button>
+          </div>
+        ) : (
+          <button className="w-full min-h-11 rounded-xl bg-base-300 text-xs" onClick={() => void startSpotifyLogin()}>
+            Connecter Spotify
+          </button>
+        )}
+
         <div className="flex gap-2 mt-5 justify-end">
           <button className="mr-auto px-4 min-h-11 rounded-lg text-sm text-error/80" onClick={() => { onClose(); onSignOut(); }}>
             Déconnexion
@@ -151,7 +185,7 @@ export default function ProfileModal({ isOpen, onClose, profile, albums, onSave,
             Annuler
           </button>
           <button
-            className="px-5 py-2 rounded-lg text-sm font-medium bg-spotify text-black hover:bg-spotify-dark transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-5 py-2 rounded-lg text-sm font-medium bg-brand text-black hover:bg-brand-dark transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             onClick={handleSave}
             disabled={saving}
           >

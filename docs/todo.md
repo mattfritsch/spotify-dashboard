@@ -1,14 +1,13 @@
 # Dette connue et idées
 
 ## Sécurité
-- `VITE_SPOTIFY_CLIENT_SECRET` est embarqué dans le bundle (flux client-credentials). À déplacer côté serveur (ex. Firebase Function, forfait Blaze) ou à remplacer par le flux PKCE.
+- `VITE_SPOTIFY_CLIENT_SECRET` est encore embarqué dans le bundle (flux client-credentials, utilisé tant que l'utilisateur n'a pas connecté son compte Spotify). Pour le retirer : supprimer le repli client-credentials dans `services/spotify.ts` (chacun devra alors connecter Spotify ; en mode développement Spotify limite à 25 comptes autorisés) ou passer par une Firebase Function (forfait Blaze). Puis régénérer le secret.
+- Connexion Spotify PKCE : déclarer l'URL de redirection (`<origine>/`, ex. `http://127.0.0.1:5173/` et l'URL de prod) dans le dashboard Spotify.
 
 ## À faire
-- Connexion Spotify (PKCE) : importer albums sauvegardés, écoutes récentes, top artistes.
-- Bouton pour supprimer un commentaire (la règle `delete` est déjà prête).
-- Annulation (undo) à la suppression au lieu d'un simple `confirm`.
+- Spotify : importer aussi les écoutes récentes et top artistes (l'import des albums enregistrés existe ; les genres importés sont « Autre »).
+- Annulation de suppression : si on quitte l'app dans les 5 s, la suppression n'a pas lieu.
 - Notifications push (FCM + backend) quand un ami ajoute un album.
-- Résumé annuel partageable façon « Wrapped ».
 - Extraits 30 s : Spotify ne renvoie plus `preview_url` pour beaucoup de titres, prévoir une autre source.
-- Code-splitting : le bundle dépasse 500 kB (Firebase).
-- Pas de tests automatisés.
+- MusicBrainz limite à ~1 requête/s : un genre peut mettre 1 à 3 s à apparaître.
+- Tests : couverture minimale (`npm test`), aucun test de composant.

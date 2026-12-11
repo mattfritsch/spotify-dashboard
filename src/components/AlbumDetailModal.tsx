@@ -119,7 +119,7 @@ export default function AlbumDetailModal({ album, isFavorite, genres, lists, onC
 
           {/* Actions */}
           <div className="flex gap-2 mt-3">
-            <a href={album.spotifyUrl} target="_blank" rel="noreferrer" className="flex-1 min-h-12 rounded-full bg-spotify text-black text-sm font-semibold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+            <a href={album.spotifyUrl} target="_blank" rel="noreferrer" className="flex-1 min-h-12 rounded-full bg-brand text-black text-sm font-semibold flex items-center justify-center gap-2 active:scale-95 transition-transform">
               <FaSpotify className="text-lg" /> Écouter sur Spotify
             </a>
             <button aria-label="Partager" className="min-h-12 min-w-12 rounded-full bg-white/10 flex items-center justify-center" onClick={share}>
@@ -138,7 +138,7 @@ export default function AlbumDetailModal({ album, isFavorite, genres, lists, onC
           {/* Lists */}
           <div className="flex flex-wrap gap-2 mt-3">
             {Array.from(new Set([...lists, ...albumLists])).map((l) => (
-              <button key={l} className={`px-3 min-h-9 rounded-full text-xs ${albumLists.includes(l) ? 'bg-spotify text-black font-medium' : 'bg-white/5 text-base-content/60'}`} onClick={() => toggleList(l)}>
+              <button key={l} className={`px-3 min-h-9 rounded-full text-xs ${albumLists.includes(l) ? 'bg-brand text-black font-medium' : 'bg-white/5 text-base-content/60'}`} onClick={() => toggleList(l)}>
                 {l}
               </button>
             ))}
@@ -146,7 +146,7 @@ export default function AlbumDetailModal({ album, isFavorite, genres, lists, onC
           </div>
 
           <textarea
-            className="w-full mt-4 p-3 rounded-xl bg-base-300/80 border border-white/5 text-sm focus:outline-none focus:border-spotify/50"
+            className="w-full mt-4 p-3 rounded-xl bg-base-300/80 border border-white/5 text-sm focus:outline-none focus:border-brand/50"
             rows={3}
             placeholder="Mon avis, mes notes…"
             value={note}
@@ -169,7 +169,7 @@ export default function AlbumDetailModal({ album, isFavorite, genres, lists, onC
                     <span className="w-6 text-right text-xs text-base-content/30">{i + 1}</span>
                     <span className="flex-1 truncate">{t.name}</span>
                     {t.previewUrl && (
-                      <button aria-label="Extrait" className="w-9 h-9 flex items-center justify-center text-spotify" onClick={() => togglePreview(i, t.previewUrl!)}>
+                      <button aria-label="Extrait" className="w-9 h-9 flex items-center justify-center text-brand" onClick={() => togglePreview(i, t.previewUrl!)}>
                         {playing === i ? <FaPause /> : <FaPlay />}
                       </button>
                     )}
@@ -181,7 +181,7 @@ export default function AlbumDetailModal({ album, isFavorite, genres, lists, onC
 
           <button
             className="w-full mt-5 min-h-11 text-sm text-error/70 flex items-center justify-center gap-2"
-            onClick={() => { if (confirm(`Supprimer « ${album.name} » ?`)) { skipSave.current = true; onDelete(album.id); onClose(); } }}
+            onClick={() => { skipSave.current = true; onDelete(album.id); onClose(); }}
           >
             <FaTrash className="text-xs" /> Supprimer cet album
           </button>
