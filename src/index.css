@@ -133,6 +133,15 @@ body {
   }
 }
 
+/* Clavier : les modales se calent sur la zone visible (variables posées par lib/viewport.ts) */
+.modal {
+  inset: var(--vv-top, 0px) 0 auto 0;
+  height: var(--vv-h, 100dvh);
+}
+.modal-box {
+  max-height: calc(var(--vv-h, 100dvh) - 2rem) !important;
+}
+
 /* Fix pour les inputs sur mobile - empêche le zoom */
 input, select, textarea {
   font-size: 16px !important;
