@@ -12,7 +12,7 @@ PWA mobile-first pour collectionner, noter et partager ses albums Spotify. UI en
 - `npm run preview` : tester la PWA / le service worker (inactif en dev)
 
 ## Variables d'environnement (`.env`)
-`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_SPOTIFY_CLIENT_ID`, `VITE_SPOTIFY_CLIENT_SECRET`, et (optionnelle, meilleurs genres) `VITE_LASTFM_API_KEY` (clé gratuite : last.fm/api/account/create).
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_SPOTIFY_CLIENT_ID`, `VITE_SPOTIFY_CLIENT_SECRET`.
 
 ## Règles du projet
 - Mobile d'abord : cibles tactiles ≥ 44px, `dvh` (jamais `vh` seul), `safe-top` / `safe-bottom` pour les encoches, rien qui dépende du hover.

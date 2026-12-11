@@ -41,8 +41,6 @@ export function genreOf(tag: string): Genre | null {
   return RULES.find(([re]) => re.test(n))?.[1] ?? null;
 }
 
-const rank = (g: Genre) => RULES.findIndex(([, x]) => x === g);
-
 /** Tags MusicBrainz : on additionne les votes par genre ; à égalité, la règle la plus spécifique (la plus haute de la liste) l'emporte. */
 export function pickGenre(tags: Tag[]): Genre {
   const score = new Map<Genre, number>();
@@ -50,6 +48,7 @@ export function pickGenre(tags: Tag[]): Genre {
     const g = t.count > 0 ? genreOf(t.name) : null;
     if (g) score.set(g, (score.get(g) ?? 0) + t.count);
   }
+  const rank = (g: Genre) => RULES.findIndex(([, x]) => x === g);
   return [...score.entries()].sort((x, y) => y[1] - x[1] || rank(x[0]) - rank(y[0]))[0]?.[0] ?? 'Autre';
 }
 
@@ -80,7 +79,6 @@ function limiter(gap: number) {
 }
 const itunesLimit = limiter(3000);
 const mbLimit = limiter(1500);
-const lastfmLimit = limiter(300);
 
 interface ItunesAlbum { artistName: string; collectionName: string; primaryGenreName: string }
 
@@ -95,44 +93,6 @@ function itunes(term: string, limit: number): Promise<ItunesAlbum[]> {
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()).results as ItunesAlbum[];
   });
-}
-
-// --- Last.fm (optionnel, clé gratuite VITE_LASTFM_API_KEY) : tags d'artiste pondérés 0-100, bien plus riches ---
-
-const LASTFM_KEY = import.meta.env.VITE_LASTFM_API_KEY as string | undefined;
-/** Poids minimal (sur 100) d'un tag « trap » / « drill » pour primer sur Rap FR / Rap US. */
-const STYLE_MIN = 60;
-
-async function lastfmTags(artist: string): Promise<Tag[]> {
-  if (!LASTFM_KEY) return [];
-  const url = `https://ws.audioscrobbler.com/2.0/?${new URLSearchParams({ method: 'artist.gettoptags', artist, autocorrect: '1', api_key: LASTFM_KEY, format: 'json' })}`;
-  const d = await lastfmLimit(async () => {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(String(r.status));
-    return r.json();
-  });
-  if (d.error) throw new Error(`Last.fm ${d.error}`);
-  return ((d.toptags?.tag ?? []) as { name: string; count: number | string }[]).map((t) => ({ name: t.name, count: Number(t.count) }));
-}
-
-/** Genre à partir de tags Last.fm. Les genres de rap sont regroupés ; Drill / Trap l'emportent si leur tag est fort, sinon « Hip-Hop » (FR/US décidé ensuite par l'origine). */
-export function genreFromLastfm(tags: Tag[]): Genre | null {
-  const score = new Map<Genre, number>();
-  const best = new Map<Genre, number>(); // poids du tag le plus fort par genre
-  for (const t of tags) {
-    const g = t.count > 0 ? genreOf(t.name) : null;
-    if (!g) continue;
-    score.set(g, (score.get(g) ?? 0) + t.count);
-    best.set(g, Math.max(best.get(g) ?? 0, t.count));
-  }
-  const rap = [...RAP].reduce((n, g) => n + (score.get(g) ?? 0), 0);
-  const others = [...score.entries()].filter(([g]) => !RAP.has(g)).sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]));
-  if (rap > 0 && rap >= (others[0]?.[1] ?? 0)) {
-    if ((best.get('Drill') ?? 0) >= STYLE_MIN) return 'Drill';
-    if ((best.get('Trap') ?? 0) >= STYLE_MIN) return 'Trap';
-    return 'Hip-Hop';
-  }
-  return others[0]?.[0] ?? null;
 }
 
 interface MbArtist { country: string | null; tags: Tag[] }
@@ -161,12 +121,11 @@ async function mbArtist(name: string): Promise<MbArtist | null> {
 }
 
 const RAP = new Set<Genre>(['Hip-Hop', 'Trap', 'Drill', 'Rap FR', 'Rap US']);
-const FRENCH_TAG = /french|rap fr|francophone|rap qu/;
 const FRANCOPHONE = new Set(['FR', 'BE', 'CH', 'LU', 'MC']);
 
 /** Rap : Rap FR si l'artiste vient d'un pays francophone (ou porte un tag « french »), sinon Rap US. */
 export function rapOrigin(a: MbArtist): Genre {
-  return FRANCOPHONE.has(a.country ?? '') || a.tags.some((t) => FRENCH_TAG.test(norm(t.name))) ? 'Rap FR' : 'Rap US';
+  return FRANCOPHONE.has(a.country ?? '') || a.tags.some((t) => /french|rap fr|francophone|rap qu/.test(norm(t.name))) ? 'Rap FR' : 'Rap US';
 }
 
 async function mbReleaseGroup(artist: string, album: string): Promise<Genre | null> {
@@ -188,7 +147,7 @@ const clean = (s: string) =>
   norm(s).replace(/\(.*?\)|\[.*?\]/g, '').replace(/\s+-\s+(single|ep)\s*$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Devine le genre d'un album (null si introuvable ou service indisponible).
- *  Ordre : tags Last.fm de l'artiste (si clé) → tags MusicBrainz de l'artiste (nom exact, donc pas d'homonyme) → iTunes (album) → iTunes (artiste) → tags MusicBrainz de l'album.
+ *  Ordre : tags MusicBrainz de l'artiste (nom exact, donc pas d'homonyme) → iTunes (album) → iTunes (artiste) → tags MusicBrainz de l'album.
  *  Un rap est ensuite départagé FR / US par le pays d'origine de l'artiste. */
 export async function guessGenre(artist: string, album: string): Promise<Genre | null> {
   const main = artist.split(',')[0].trim();
@@ -205,11 +164,6 @@ export async function guessGenre(artist: string, album: string): Promise<Genre |
       // service indisponible : on passe à la source suivante
     }
   };
-  let lfm: Tag[] = [];
-  await attempt(async () => {
-    lfm = await lastfmTags(main);
-    return genreFromLastfm(lfm);
-  });
   await attempt(async () => {
     const g = pickGenre((await mbArtist(main))?.tags ?? []);
     return g === 'Autre' ? null : g;
@@ -226,14 +180,13 @@ export async function guessGenre(artist: string, album: string): Promise<Genre |
   await attempt(async () => voteGenre((await itunes(main, 50)).filter((r) => clean(r.artistName) === a).map((r) => r.primaryGenreName), true));
   await attempt(() => mbReleaseGroup(main, album));
 
-  // Rap générique : FR / US selon l'origine (Drill / Trap, déjà précis, restent tels quels)
-  if (genre === 'Hip-Hop' || genre === 'Rap FR' || genre === 'Rap US') {
-    const frenchTag = lfm.some((t) => t.count >= 20 && FRENCH_TAG.test(norm(t.name)));
+  if (genre && RAP.has(genre)) {
     try {
       const mb = await mbArtist(main);
-      genre = mb ? rapOrigin({ country: mb.country, tags: [...mb.tags, ...lfm.filter((t) => t.count >= 20)] }) : frenchTag ? 'Rap FR' : 'Hip-Hop'; // origine inconnue : on ne devine pas
+      if (mb) genre = rapOrigin(mb);
+      else genre = 'Hip-Hop'; // origine inconnue : on ne devine pas
     } catch {
-      genre = frenchTag ? 'Rap FR' : 'Hip-Hop';
+      genre = 'Hip-Hop';
     }
   }
   if (genre) cache.set(a, genre);
