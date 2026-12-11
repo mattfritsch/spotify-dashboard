@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { genreOf, pickGenre, rapOrigin, voteGenre } from './genres';
+import { genreFromLastfm, genreOf, pickGenre, rapOrigin, voteGenre } from './genres';
 
 describe('genreOf', () => {
   it('classe les noms de genres iTunes (accents, slashs)', () => {
@@ -56,5 +56,22 @@ describe('rapOrigin', () => {
     expect(rapOrigin({ country: 'US', tags: [] })).toBe('Rap US');
     expect(rapOrigin({ country: 'GB', tags: [] })).toBe('Rap US');
     expect(rapOrigin({ country: null, tags: [] })).toBe('Rap US');
+  });
+});
+
+describe('genreFromLastfm (poids 0-100, données de test fictives)', () => {
+  const t = (...p: [string, number][]) => p.map(([name, count]) => ({ name, count }));
+  it('regroupe les tags de rap et laisse FR/US à l\'origine', () => {
+    expect(genreFromLastfm(t(['hip-hop', 100], ['rap', 80], ['french rap', 40], ['seen live', 20]))).toBe('Hip-Hop');
+  });
+  it('Drill / Trap priment seulement si leur tag est fort', () => {
+    expect(genreFromLastfm(t(['hip-hop', 100], ['drill', 75]))).toBe('Drill');
+    expect(genreFromLastfm(t(['rap', 100], ['trap', 65]))).toBe('Trap');
+    expect(genreFromLastfm(t(['hip-hop', 100], ['trap', 30]))).toBe('Hip-Hop');
+  });
+  it('un genre non rap majoritaire reste tel quel, sans tag reconnu → null', () => {
+    expect(genreFromLastfm(t(['electronic', 100], ['hip-hop', 20]))).toBe('Electro');
+    expect(genreFromLastfm(t(['seen live', 100]))).toBeNull();
+    expect(genreFromLastfm([])).toBeNull();
   });
 });
